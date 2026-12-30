@@ -9,10 +9,10 @@
 //! SMTP `AUTH LOGIN` name, a SQL login, the user half of an HTTP Basic
 //! credential. The carrier that speaks the protocol promotes the name onto
 //! the arrival, and this identifier presents it under
-//! [`identify::mechanism::username`], passed and proving nothing. The mechanism
+//! [`identity::identify::mechanism::username`], passed and proving nothing. The mechanism
 //! is a username *without* a proof; where the transport was handed a password
 //! with it, that password rides on [`Presented::proof`] for the second gate —
-//! `authenticate/password`, `ldap`, `pam` or `windows` — and never reaches
+//! `identity/password`, `ldap`, `pam` or `windows` — and never reaches
 //! the record, the evidence or a log line.
 //!
 //! What this reads, in this order, the first that is there standing:
@@ -26,7 +26,7 @@
 //! A carrier with its own words for the pair — `ftp.user` and `ftp.pass` — is
 //! read by building the identifier with [`Username::from_properties`]. A
 //! Basic credential is carried whole as `basic.credential`, exactly as it
-//! arrived, because that is what `authenticate/basic` decodes; any other
+//! arrived, because that is what `identity/basic` decodes; any other
 //! `Authorization` scheme is somebody else's and presents nothing here.
 //!
 //! Only a pushed Stream has somebody who logged in. On a scheduled pickup the
@@ -38,9 +38,11 @@
 //! `DOMAIN\user` (ADR-0054). A bare `jane` is not one, and nothing is added.
 
 use context::property::HTTP_AUTHORIZATION;
-use identify::authorization;
-use identify::evidence;
-use identify::{IdentifyError, Presented, StreamArrival, TransportIdentifier, UserPrincipalName};
+use identity::identify::authorization;
+use identity::identify::evidence;
+use identity::identify::{
+    IdentifyError, Presented, StreamArrival, TransportIdentifier, UserPrincipalName,
+};
 use xcore::{Arriving, Mechanism};
 
 /// The shared property a carrier promotes a username under.
@@ -106,7 +108,7 @@ impl Username {
         }
 
         let claim = named(
-            Presented::passed(identify::mechanism::username(), name)
+            Presented::passed(identity::identify::mechanism::username(), name)
                 .with_evidence(SOURCE, &self.username),
         );
         Ok(Some(match password {
@@ -136,7 +138,7 @@ fn basic(authorization: &str) -> Result<Option<Presented>, IdentifyError> {
 
     Ok(Some(
         named(
-            Presented::passed(identify::mechanism::username(), user)
+            Presented::passed(identity::identify::mechanism::username(), user)
                 .with_evidence(SOURCE, HTTP_AUTHORIZATION),
         )
         .with_proof(evidence::BASIC_CREDENTIAL, credential),
@@ -154,7 +156,7 @@ fn named(claim: Presented) -> Presented {
 
 impl TransportIdentifier for Username {
     fn mechanism(&self) -> Mechanism {
-        identify::mechanism::username()
+        identity::identify::mechanism::username()
     }
 
     fn identify(&self, arrival: &StreamArrival<'_>) -> Result<Option<Presented>, IdentifyError> {
